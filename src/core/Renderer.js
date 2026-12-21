@@ -22,6 +22,37 @@ const FLAKES = (() => {
 })();
 
 /**
+ * Canvas pixels per screen point. Phones have dense screens (2-3x), so a low
+ * cap made the game look soft; the slow-device quality step never drops below
+ * one pixel per point.
+ */
+export function pixelRatio(width, height, quality = 1, dpr = globalThis.devicePixelRatio || 1) {
+  const full = Math.min(dpr, C.MAX_PIXEL_RATIO);
+  // Keep the pixel count near a laptop's so big screens stay smooth.
+  const budget = Math.sqrt(C.PIXEL_BUDGET / (width * height));
+  return Math.max(Math.min(1, dpr), Math.min(full, budget) * quality);
+}
+
+/**
+ * Camera framing for a screen size. Wide screens keep the classic low camera;
+ * tall (portrait) screens raise the camera and lift the horizon so the road,
+ * not empty sky, fills the screen, with all three lanes still in view.
+ */
+export function frameView(width, height) {
+  const portrait = height > width;
+  const focal = portrait ? width * 0.6 : Math.min(width * 0.52, height * 0.6);
+  const feetOffset = (C.CAMERA_HEIGHT * focal) / C.PLAYER_Z;
+  let horizon = Math.min(height * 0.5, Math.max(height * 0.3, height * 0.86 - feetOffset));
+  let camY = C.CAMERA_HEIGHT;
+  if (portrait) {
+    horizon = height * 0.36;
+    const feetY = height * 0.83;
+    camY = Math.min(C.MAX_CAMERA_HEIGHT, Math.max(C.CAMERA_HEIGHT, ((feetY - horizon) * C.PLAYER_Z) / focal));
+  }
+  return { focal, horizon, camY };
+}
+
+/**
  * Canvas setup, 3D → 2D projection and shared drawing helpers.
  *
  * The game is "pseudo-3D": every object has a world position
@@ -37,6 +68,7 @@ export class Renderer {
       height: 0,
       focal: 1, // pixels per world unit at distance 1
       horizon: 0, // screen y of the horizon line
+      camY: C.CAMERA_HEIGHT, // camera height; raised on tall phone screens
       camX: 0, // camera's sideways position
       resolution: 1,
       quality: 1, // 1 = full; lowered automatically on slow devices
@@ -52,25 +84,28 @@ export class Renderer {
     this.map = MAPS[0];
 
     this.resize();
-    window.addEventListener('resize', () => this.resize());
+    // The canvas box changes when the phone rotates or its browser bar hides.
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(() => this.resize()).observe(canvas);
+    } else {
+      window.addEventListener('resize', () => this.resize());
+    }
   }
 
   // ---------- Setup ----------
 
   resize() {
     const v = this.view;
-    v.resolution = Math.min(window.devicePixelRatio || 1, C.MAX_PIXEL_RATIO) * v.quality;
-    v.width = window.innerWidth;
-    v.height = window.innerHeight;
+    // Size to the canvas's real box: on phones window.innerHeight lags behind
+    // the browser bar sliding away, which left a black strip at the bottom.
+    const box = this.canvas.getBoundingClientRect();
+    v.width = Math.max(1, Math.round(box.width || window.innerWidth));
+    v.height = Math.max(1, Math.round(box.height || window.innerHeight));
+    v.resolution = pixelRatio(v.width, v.height, v.quality);
     this.canvas.width = Math.round(v.width * v.resolution);
     this.canvas.height = Math.round(v.height * v.resolution);
     this.ctx.setTransform(v.resolution, 0, 0, v.resolution, 0, 0);
-
-    // Zoom in a little more on narrow (portrait) screens so the runner stays readable.
-    v.focal = Math.min(v.width * 0.52, v.height * 0.6);
-    // Place the horizon so the player's feet sit near the bottom of the screen.
-    const feetOffset = (C.CAMERA_HEIGHT * v.focal) / C.PLAYER_Z;
-    v.horizon = Math.min(v.height * 0.5, Math.max(v.height * 0.3, v.height * 0.86 - feetOffset));
+    Object.assign(v, frameView(v.width, v.height));
     this.backgroundDirty = true;
   }
 
@@ -92,7 +127,7 @@ export class Renderer {
   project(x, y, z) {
     const v = this.view;
     const s = v.focal / z;
-    return [v.width / 2 + (x - v.camX) * s, v.horizon + (C.CAMERA_HEIGHT - y) * s, s];
+    return [v.width / 2 + (x - v.camX) * s, v.horizon + (v.camY - y) * s, s];
   }
 
   polygon(points, color) {
@@ -131,7 +166,7 @@ export class Renderer {
 
     if (xr < this.view.camX) this.polygon([fr, br, btr, ftr], sideColor);
     else if (xl > this.view.camX) this.polygon([fl, bl, btl, ftl], sideColor);
-    if (y1 < C.CAMERA_HEIGHT) this.polygon([ftl, ftr, btr, btl], topColor);
+    if (y1 < this.view.camY) this.polygon([ftl, ftr, btr, btl], topColor);
     // Where the camera cuts through a passing box, cap it in its shaded side
     // colour so it reads as solid instead of showing the ground through it.
     this.polygon([fl, fr, ftr, ftl], clipped ? sideColor : frontColor);

@@ -14,6 +14,7 @@ export const CONFIG = Object.freeze({
   // Camera
   PLAYER_Z: 4, // player's distance in front of the camera
   CAMERA_HEIGHT: 3.2,
+  MAX_CAMERA_HEIGHT: 7, // highest the camera rises on tall phone screens
   DRAW_DISTANCE: 80,
   FOG_DEPTH: 18, // objects fade in over this distance
 
@@ -70,7 +71,8 @@ export const CONFIG = Object.freeze({
   LEADERBOARD_SIZE: 5,
 
   // Rendering performance
-  MAX_PIXEL_RATIO: 1.5,
+  MAX_PIXEL_RATIO: 2.5,
+  PIXEL_BUDGET: 2600000, // most canvas pixels drawn per frame (about 1080p)
   MIN_QUALITY: 0.5,
   SLOW_FRAME_MS: 22,
 
