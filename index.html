@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Canyon Dash</title>
+  <meta name="claude:search" content="Canyon Dash is a three-lane endless runner game. A runner in a white hoodie sprints down a desert highway at sunset, switching lanes around cargo trailers, jumping rockfalls and sliding under steel hazard barriers while collecting glowing crystals. Play with arrow keys or swipes; the speed rises the longer you survive. An original endless runner in the style of popular mobile runner games.">
+  <meta name="description" content="Canyon Dash: a three-lane endless runner built with HTML5 Canvas and JavaScript.">
+  <meta name="theme-color" content="#140c10">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <!-- Installable app -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Canyon Dash">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,600;1,700;1,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body data-state="title">
+  <main class="game">
+    <canvas id="game-canvas" class="game__canvas" aria-label="Canyon Dash game area"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <!-- Heads-up display -->
+    <header class="hud">
+      <div class="hud__score">
+        <span class="hud__label">Score</span>
+        <span id="hud-score" class="hud__value">0</span>
+        <div id="hud-combo" class="combo" data-level="1" hidden>
+          <span id="hud-mult" class="combo__mult">×1</span>
+          <span class="combo__info">
+            <span id="hud-combo-count" class="combo__count">0 combo</span>
+            <span class="combo__bar"><span id="hud-combo-fill" class="combo__fill"></span></span>
+          </span>
+        </div>
+        <ul id="hud-powers" class="powers" aria-label="Active power-ups"></ul>
+      </div>
+      <div class="hud__right">
+        <div class="hud__gems" aria-label="Crystals">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1 4 7l6 12 6-12z" fill="#3be3cb"/><path d="M10 1v18l6-12z" fill="#139a89"/><path d="M4 7h12l-6-6z" fill="#d4fff7"/></svg>
+          <span id="hud-gems">0</span>
+        </div>
+        <button id="btn-pause" class="icon-btn" aria-label="Pause">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="4" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="11.5" y="4" width="3.5" height="12" rx="1" fill="currentColor"/></svg>
+        </button>
+        <button class="icon-btn" data-audio="music" aria-label="Music" aria-pressed="true"><svg class="icon-on" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 14.5V4.2l9-2v10.3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><ellipse cx="5.6" cy="14.8" rx="2.6" ry="2.1" fill="currentColor"/><ellipse cx="14.6" cy="12.8" rx="2.6" ry="2.1" fill="currentColor"/></svg><svg class="icon-off" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 14.5V4.2l9-2v10.3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round" opacity=".45"/><ellipse cx="5.6" cy="14.8" rx="2.6" ry="2.1" fill="currentColor" opacity=".45"/><ellipse cx="14.6" cy="12.8" rx="2.6" ry="2.1" fill="currentColor" opacity=".45"/><path d="m2.5 2.5 15 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+        <button class="icon-btn" data-audio="sound" aria-label="Sound effects" aria-pressed="true"><svg class="icon-on" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5h3l4-3.5v12l-4-3.5H3z" fill="currentColor"/><path d="M13 7a4 4 0 0 1 0 6M15 5a7 7 0 0 1 0 10" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><svg class="icon-off" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5h3l4-3.5v12l-4-3.5H3z" fill="currentColor"/><path d="m13 7.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      </div>
+    </header>
+
+    <!-- Title screen -->
+    <section id="screen-title" class="screen screen--title">
+      <div class="audio-corner">
+        <button id="btn-install" class="install-btn" hidden>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 14.5V16h12v-1.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Install app
+        </button>
+        <p id="install-hint" class="install-hint" hidden>On iPhone: tap <strong>Share</strong> <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10M6.5 5.5 10 2l3.5 3.5M5 9H4v9h12V9h-1" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg> then <strong>Add to Home Screen</strong>.</p>
+        <button class="icon-btn" data-audio="music" aria-label="Music" aria-pressed="true"><svg class="icon-on" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 14.5V4.2l9-2v10.3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><ellipse cx="5.6" cy="14.8" rx="2.6" ry="2.1" fill="currentColor"/><ellipse cx="14.6" cy="12.8" rx="2.6" ry="2.1" fill="currentColor"/></svg><svg class="icon-off" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 14.5V4.2l9-2v10.3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round" opacity=".45"/><ellipse cx="5.6" cy="14.8" rx="2.6" ry="2.1" fill="currentColor" opacity=".45"/><ellipse cx="14.6" cy="12.8" rx="2.6" ry="2.1" fill="currentColor" opacity=".45"/><path d="m2.5 2.5 15 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+        <button class="icon-btn" data-audio="sound" aria-label="Sound effects" aria-pressed="true"><svg class="icon-on" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5h3l4-3.5v12l-4-3.5H3z" fill="currentColor"/><path d="M13 7a4 4 0 0 1 0 6M15 5a7 7 0 0 1 0 10" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><svg class="icon-off" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5h3l4-3.5v12l-4-3.5H3z" fill="currentColor"/><path d="m13 7.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      </div>
+      <div class="title">
+        <h1 class="logo">Canyon<span>Dash</span></h1>
+        <p class="tagline">Weave past cargo trailers, clear the barriers, grab every crystal.</p>
+        <div class="map-select">
+          <div class="map-select__head">
+            <span class="map-select__label">Map</span>
+            <strong id="map-name" class="map-select__name">Canyon Sunset</strong>
+            <span class="map-select__hint"><kbd>←</kbd><kbd>→</kbd></span>
+          </div>
+          <div id="map-picker" class="map-picker" role="radiogroup" aria-label="Choose a map"></div>
+          <p id="map-blurb" class="map-select__blurb"></p>
+        </div>
+        <div class="title__actions">
+          <button id="btn-play" class="btn btn-primary">Start run</button>
+          <button id="btn-store" class="btn btn-ghost">Store</button>
+          <button id="btn-board" class="btn btn-ghost">Top runs</button>
+        </div>
+        <div class="title__totals">
+          <p class="best">Best <strong id="title-best">0</strong></p>
+          <p class="wallet">Points <strong id="title-points">0</strong></p>
+        </div>
+        <section class="missions" aria-labelledby="missions-title">
+          <div class="missions__head">
+            <h2 id="missions-title" class="missions__title">Daily missions</h2>
+            <span id="missions-reset" class="missions__reset"></span>
+          </div>
+          <ul id="title-missions" class="missions__list"></ul>
+        </section>
+        <ul class="keys">
+          <li><kbd>←</kbd><kbd>→</kbd> Switch lane</li>
+          <li><kbd>↑</kbd> Jump rocks, or onto trailers</li>
+          <li><kbd>↓</kbd> Slide under barriers</li>
+          <li><kbd>P</kbd> Pause</li>
+          <li><kbd>M</kbd> Music on/off</li>
+        </ul>
+        <p class="scoring">Chain crystals to raise your multiplier up to ×5. Pass a trailer in the next lane for a close-call bonus.</p>
+        <p class="touch-hint">Swipe left, right, up or down to move.</p>
+      </div>
+    </section>
+
+    <!-- Leaderboard screen -->
+    <section id="screen-leaderboard" class="screen" hidden>
+      <div class="panel">
+        <h2 class="panel__title">Top runs</h2>
+        <p class="panel__sub">Your five best runs on this device.</p>
+        <ol id="board-list" class="board"></ol>
+        <div class="actions">
+          <button id="btn-board-back" class="btn btn-primary">Back</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause screen -->
+    <section id="screen-paused" class="screen" hidden>
+      <div class="panel">
+        <h2 class="panel__title">Paused</h2>
+        <p class="panel__sub">Take a breath. The canyon will wait.</p>
+        <div class="actions">
+          <button id="btn-resume" class="btn btn-primary">Resume</button>
+          <button id="btn-quit" class="btn btn-ghost">Main menu</button>
+        </div>
+        <div class="audio-toggles">
+          <button class="toggle" data-audio="music" aria-label="Music" aria-pressed="true"><svg class="icon-on" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 14.5V4.2l9-2v10.3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><ellipse cx="5.6" cy="14.8" rx="2.6" ry="2.1" fill="currentColor"/><ellipse cx="14.6" cy="12.8" rx="2.6" ry="2.1" fill="currentColor"/></svg><svg class="icon-off" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 14.5V4.2l9-2v10.3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round" opacity=".45"/><ellipse cx="5.6" cy="14.8" rx="2.6" ry="2.1" fill="currentColor" opacity=".45"/><ellipse cx="14.6" cy="12.8" rx="2.6" ry="2.1" fill="currentColor" opacity=".45"/><path d="m2.5 2.5 15 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="toggle__label">Music</span></button>
+          <button class="toggle" data-audio="sound" aria-label="Sound effects" aria-pressed="true"><svg class="icon-on" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5h3l4-3.5v12l-4-3.5H3z" fill="currentColor"/><path d="M13 7a4 4 0 0 1 0 6M15 5a7 7 0 0 1 0 10" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><svg class="icon-off" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5h3l4-3.5v12l-4-3.5H3z" fill="currentColor"/><path d="m13 7.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="toggle__label">Sound</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game over screen -->
+    <section id="screen-store" class="screen" hidden>
+      <div class="panel store">
+        <div class="store__head">
+          <h2 class="panel__title">Store</h2>
+          <p class="wallet">Points <strong id="store-points">0</strong></p>
+        </div>
+        <div class="store__body">
+          <div class="store__stage">
+            <canvas id="store-preview" class="store__preview" aria-hidden="true"></canvas>
+            <div class="store__detail">
+              <h3 id="store-name" class="store__name"></h3>
+              <p id="store-blurb" class="store__blurb"></p>
+              <button id="btn-store-action" class="btn btn-primary">Equip</button>
+              <p id="store-note" class="store__note" aria-live="polite"></p>
+            </div>
+          </div>
+          <div class="store__shop">
+            <div class="tabs" role="tablist" aria-label="Store sections">
+              <button class="tab" role="tab" data-tab="character">Runner</button>
+              <button class="tab" role="tab" data-tab="top">Tops</button>
+              <button class="tab" role="tab" data-tab="pants">Pants</button>
+              <button class="tab" role="tab" data-tab="shoes">Shoes</button>
+              <button class="tab" role="tab" data-tab="hat">Hats</button>
+            </div>
+            <ul id="store-items" class="store__items"></ul>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="btn-store-back" class="btn btn-ghost">Back</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-revive" class="screen" hidden data-no-autofocus>
+      <div class="panel panel--revive">
+        <h2 class="panel__title">Keep running?</h2>
+        <p class="panel__sub">Spend <strong id="revive-cost">1,500</strong> points to carry on from here. You have <strong id="revive-wallet">0</strong>.</p>
+        <div class="revive__timer" aria-hidden="true"><span id="revive-fill" class="revive__fill"></span></div>
+        <div class="actions">
+          <button id="btn-revive" class="btn btn-primary">Revive</button>
+          <button id="btn-decline" class="btn btn-ghost">End run</button>
+        </div>
+        <p class="revive__hint">Once per run<span class="revive__key"> · <kbd>R</kbd> to revive</span></p>
+      </div>
+    </section>
+
+    <section id="screen-over" class="screen" hidden>
+      <div class="panel">
+        <h2 class="panel__title">Run over</h2>
+        <p id="over-badge" class="record" hidden>New best score</p>
+        <div class="result">
+          <div class="result__item">
+            <span>Score</span>
+            <strong id="over-score">0</strong>
+          </div>
+          <div class="result__item result__item--best">
+            <span>Best</span>
+            <strong id="over-best">0</strong>
+          </div>
+        </div>
+        <p class="earned">+<span id="over-earned">0</span> points · <span id="over-total">0</span> to spend in the store</p>
+        <ul id="over-missions" class="missions__list missions__list--over" aria-label="Daily missions"></ul>
+        <div class="actions">
+          <button id="btn-again" class="btn btn-primary">Run again</button>
+          <button id="btn-menu" class="btn btn-ghost">Main menu</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
